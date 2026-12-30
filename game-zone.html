@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>NEXORA | Game Zone: Survive the Ghost</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add("nx-auth-pending")</script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html.nx-auth-pending body{visibility:hidden}
+html,body{height:100%;background:#020203;color:#fff;font-family:'Outfit','DejaVu Sans',sans-serif;font-weight:300;overflow:hidden;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;filter:saturate(.65) contrast(.95)}
+#vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 160px 40px rgba(0,0,0,.9)}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 18px;letter-spacing:4px;font-size:13px;pointer-events:none}
+#hud b{color:#FFB020;font-weight:600}
+#timer{font:600 40px 'DejaVu Sans Mono',monospace;letter-spacing:2px}
+#bar{width:140px;height:8px;background:rgba(255,255,255,.12);margin-top:6px}#bar i{display:block;height:100%;width:0;background:#c4161c}
+button{font:600 14px 'Outfit',sans-serif;letter-spacing:3px;color:#fff;background:transparent;border:1px solid #FFB020;padding:12px 22px;cursor:pointer;margin:6px}
+button:hover:not(:disabled){background:#FFB020;color:#000}button:disabled{opacity:.35;cursor:not-allowed}
+#vaultBtn{position:fixed;bottom:16px;right:16px;pointer-events:auto}
+#panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);z-index:5;text-align:center;padding:20px}
+#panel.show{display:flex}
+.box{max-width:640px;width:100%;border:1px solid rgba(255,255,255,.25);padding:30px 26px;background:#08080b;box-shadow:0 0 60px rgba(120,0,0,.35)}
+h1{font-weight:400;letter-spacing:10px;font-size:clamp(24px,5vw,38px);margin-bottom:12px}
+h1 em{font-style:normal;color:#c4161c}
+p{color:#b6b9c2;line-height:1.7;margin:8px 0}
+.q{font-size:18px;margin:14px 0;color:#fff}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;letter-spacing:1px;font-weight:400}
+.gold{color:#FFB020}.red{color:#c4161c}
+.notes{display:grid;gap:10px;margin:14px 0;text-align:left}
+.note{border:1px solid rgba(255,255,255,.2);padding:12px 14px}.note.open{border-color:#FFB020}.note h3{font-weight:600;letter-spacing:3px;font-size:14px}
+.note ul{margin:8px 0 0 18px;color:#d3d6de;font-size:14px;line-height:1.7}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="vig"></div>
+<div id="hud"><div>LEVEL <b id="lv">1</b> &bull; <span id="course">PYTHON</span></div>
+<div style="text-align:center"><div id="timer">60</div><div id="bar"><i id="danger"></i></div></div>
+<div>COINS <b id="coins">0</b></div></div>
+<button id="vaultBtn">NOTES VAULT</button>
+<div id="panel"><div class="box" id="box"></div></div>
+<script>
+/* ---------- data ---------- */
+const KEY="nexoraGameZone";
+let save=Object.assign({lvl:1,coins:0,notes:[]},JSON.parse(localStorage.getItem(KEY)||"{}"));
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(_){}};
+const LV=[
+{c:"PYTHON",g:62,q:[["Fix the bug:  for i in range(3)  print(i)",["Add ':' after range(3)","Replace for with foreach","Delete print"],0],["What does len([4, 5, 6]) return?",["2","3","6"],1]]},
+{c:"CYBERSECURITY",g:76,q:[["Which attack tricks you into giving away your password?",["Malware","Phishing","DDoS"],1],["Which password is the strongest?",["password123","Nexora2024","T#9vQ!x2$Lm"],2]]},
+{c:"WEB DEV",g:90,q:[["Which HTML tag creates a link?",["<a>","<p>","<img>"],0],["Which CSS property changes text color?",["font","color","margin"],1]]},
+{c:"AI / ML",g:104,q:[["Which Python library gives fast numeric arrays?",["NumPy","json","random"],0],["Training a model on labelled data is called?",["Unsupervised learning","Supervised learning","Rendering"],1]]}];
+const NOTES=[["PYTHON NOTES",100,["range(n) counts from 0 to n-1","def name(args): return value","Lists [ ], dicts { }, loops for / while"]],
+["CYBER NOTES",50,["CIA triad: confidentiality, integrity, availability","Phishing steals credentials with fake messages","Use long unique passwords and 2-step login"]],
+["WEB DEV NOTES",100,["HTML is structure, CSS is style, JS is behavior","<a href> links, <img src> images","Use flexbox for layouts"]],
+["AI / ML NOTES",150,["Supervised learning uses labelled data","NumPy for arrays, pandas for tables","Train, validate, then test"]]];
+const OBS=[[200,160,70,50],[420,110,50,90],[620,260,80,60],[300,390,80,50],[500,430,60,70],[760,140,60,80]];
+const WW=960,WH=600;
+/* ---------- setup ---------- */
+const cv=document.getElementById("c"),ctx=cv.getContext("2d"),dk=document.createElement("canvas");dk.width=480;dk.height=300;const dx=dk.getContext("2d");
+let sc=1,ox=0,oy=0;
+function resize(){cv.width=innerWidth;cv.height=innerHeight;sc=Math.min(innerWidth/WW,(innerHeight-90)/WH);ox=(innerWidth-WW*sc)/2;oy=70+(innerHeight-70-WH*sc)/2}
+addEventListener("resize",resize);resize();
+const $=id=>document.getElementById(id),panel=$("panel"),box=$("box");
+const keys={};addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=1;if(e.key.startsWith("Arrow"))e.preventDefault()});addEventListener("keyup",e=>keys[e.key.toLowerCase()]=0);
+let joy=null,jv=[0,0];
+cv.addEventListener("touchstart",e=>{const t=e.touches[0];joy=[t.clientX,t.clientY]});
+cv.addEventListener("touchmove",e=>{if(!joy)return;const t=e.touches[0],dx_=t.clientX-joy[0],dy_=t.clientY-joy[1],d=Math.hypot(dx_,dy_)||1,k=Math.min(1,d/50);jv=[dx_/d*k,dy_/d*k]});
+cv.addEventListener("touchend",()=>{joy=null;jv=[0,0]});
+let g=null,phase="menu",flash=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function show(html){box.innerHTML=html;panel.classList.add("show")}
+function hide(){panel.classList.remove("show")}
+function hudUpdate(){$("lv").textContent=Math.min(save.lvl,LV.length);$("course").textContent=LV[Math.min(save.lvl,LV.length)-1].c;$("coins").textContent=save.coins}
+/* ---------- screens ---------- */
+function menu(){phase="menu";hudUpdate();
+ show(`<h1>GAME <em>ZONE</em></h1><p>The ghost is awake. <span class="gold">Survive 60 seconds</span> in the dark.</p><p>Then prove what you learned: <span class="gold">complete the course task</span> to unlock the next level. Collect coins to unlock study notes.</p><p style="font-size:13px">Move: WASD / arrows, or drag on a touch screen.</p><button id="go">${save.lvl>1?"CONTINUE LEVEL "+Math.min(save.lvl,LV.length):"START"}</button>${save.lvl>1?'<button id="reset">NEW GAME</button>':""}`);
+ $("go").onclick=start;if($("reset"))$("reset").onclick=()=>{save={lvl:1,coins:0,notes:[]};persist();menu()}}
+function start(){hide();hudUpdate();const L=Math.min(save.lvl,LV.length)-1;
+ g={px:60,py:300,ang:0,gx:900,gy:300,t:60,wake:2,gs:LV[L].g,got:0,coins:Array.from({length:5},()=>({x:rnd(120,860),y:rnd(60,540),on:1}))};
+ g.coins.forEach(c=>OBS.forEach(o=>{if(c.x>o[0]-20&&c.x<o[0]+o[2]+20&&c.y>o[1]-20&&c.y<o[1]+o[3]+20)c.y=o[1]+o[3]+40}));phase="play"}
+function dead(){phase="dead";show(`<h1 class="red">IT GOT YOU</h1><p>The ghost caught you with <b class="gold">${Math.ceil(g.t)}s</b> left. Coins from this run are lost.</p><button id="retry">TRY AGAIN</button>`);$("retry").onclick=start}
+function task(){phase="task";const L=Math.min(save.lvl,LV.length)-1,qs=LV[L].q;let i=0;
+ const ask=()=>{const q=qs[i];show(`<h1>LEVEL <span class="gold">${L+2<=LV.length?"0"+(L+2):"CLEAR"}</span> LOCKED</h1><p>You survived. Complete the <b class="gold">${LV[L].c}</b> task to open the gate. (${i+1}/${qs.length})</p><div class="q">${q[0].replace(/</g,"&lt;")}</div>${q[1].map((o,k)=>`<button class="opt" data-k="${k}">${o.replace(/</g,"&lt;")}</button>`).join("")}<p id="msg"></p>`);
+  box.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(+b.dataset.k===q[2]){i++;i<qs.length?ask():pass()}else{$("msg").innerHTML='<span class="red">Wrong. The gate stays locked. Try again.</span>';b.disabled=true}})};ask()}
+function pass(){const L=Math.min(save.lvl,LV.length);save.coins+=g.got+50;if(save.lvl<=LV.length)save.lvl=L+1;persist();hudUpdate();
+ const done=save.lvl>LV.length;show(`<h1 class="gold">${done?"YOU ESCAPED":"LEVEL UNLOCKED"}</h1><p>Task complete. You earned <b class="gold">+${g.got+50} coins</b>${g.got?` (${g.got} picked up in the dark)`:""}.</p><p>${done?"You cleared every course. Spend your coins in the Notes Vault.":"The next ghost is faster."}</p><button id="nx">${done?"PLAY AGAIN":"NEXT LEVEL"}</button><button id="vt">NOTES VAULT</button>`);
+ $("nx").onclick=()=>{if(done){save.lvl=1;persist()}start()};$("vt").onclick=()=>vault("menu")}
+let vprev="menu";
+function vault(from){vprev=from||phase;phase="vault";
+ show(`<h1>NOTES <span class="gold">VAULT</span></h1><p>You have <b class="gold">${save.coins}</b> coins.</p><div class="notes">${NOTES.map((n,i)=>{const own=save.notes.includes(i);return `<div class="note ${own?"open":""}"><h3>${n[0]} ${own?"":`<span class="gold">&bull; ${n[1]} COINS</span>`}</h3>${own?`<ul>${n[2].map(x=>`<li>${x}</li>`).join("")}</ul>`:`<button data-i="${i}" ${save.coins<n[1]?"disabled":""}>UNLOCK</button>`}</div>`}).join("")}</div><button id="cl">${vprev==="play"?"BACK TO THE DARK":"CLOSE"}</button>`);
+ box.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(save.coins>=NOTES[i][1]&&!save.notes.includes(i)){save.coins-=NOTES[i][1];save.notes.push(i);persist();hudUpdate();vault(vprev)}});
+ $("cl").onclick=()=>{if(vprev==="play"){hide();phase="play"}else if(vprev==="task")task();else menu()}}
+$("vaultBtn").onclick=()=>{if(phase!=="vault")vault(phase)};
+/* ---------- loop ---------- */
+function step(dt){if(phase!=="play"||!g)return;
+ let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jv[0],iy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jv[1];const m=Math.hypot(ix,iy);
+ if(m>.05){ix/=Math.max(1,m);iy/=Math.max(1,m);g.px+=ix*150*dt;g.py+=iy*150*dt;g.ang=Math.atan2(iy,ix)}
+ g.px=Math.max(14,Math.min(WW-14,g.px));g.py=Math.max(14,Math.min(WH-14,g.py));
+ OBS.forEach(o=>{const cx=Math.max(o[0],Math.min(g.px,o[0]+o[2])),cy=Math.max(o[1],Math.min(g.py,o[1]+o[3])),d=Math.hypot(g.px-cx,g.py-cy);if(d<14){if(d>0.01){g.px+=(g.px-cx)/d*(14-d);g.py+=(g.py-cy)/d*(14-d)}else g.px+=14}});
+ g.coins.forEach(c=>{if(c.on&&Math.hypot(c.x-g.px,c.y-g.py)<24){c.on=0;g.got+=10;hudUpdate();$("coins").textContent=save.coins+g.got}});
+ g.t-=dt;g.wake-=dt;
+ if(g.wake<=0){const dxg=g.px-g.gx,dyg=g.py-g.gy,d=Math.hypot(dxg,dyg)||1,inWall=OBS.some(o=>g.gx>o[0]&&g.gx<o[0]+o[2]&&g.gy>o[1]&&g.gy<o[1]+o[3]),sp=g.gs*(inWall?.55:1)*(1+(60-g.t)*.004);g.gx+=dxg/d*sp*dt;g.gy+=dyg/d*sp*dt;g.dist=d;
+  if(d<30){flash=1;dead();return}}else g.dist=999;
+ if(g.t<=0){g.t=0;task()}}
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#020203";ctx.fillRect(0,0,cv.width,cv.height);
+ ctx.setTransform(sc,0,0,sc,ox,oy);ctx.fillStyle="#17171d";ctx.fillRect(0,0,WW,WH);ctx.strokeStyle="rgba(255,255,255,.1)";ctx.lineWidth=1;
+ for(let x=0;x<=WW;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,WH);ctx.stroke()}for(let y=0;y<=WH;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(WW,y);ctx.stroke()}
+ ctx.fillStyle="rgba(110,10,10,.5)";[[300,300,30],[640,460,24],[820,260,18]].forEach(s=>{ctx.beginPath();ctx.arc(s[0],s[1],s[2],0,7);ctx.fill()});
+ OBS.forEach(o=>{ctx.fillStyle="#2a2a33";ctx.fillRect(o[0],o[1],o[2],o[3]);ctx.strokeStyle="rgba(255,255,255,.4)";ctx.strokeRect(o[0],o[1],o[2],o[3])});
+ const tm=performance.now()/1000;
+ if(g){g.coins.forEach(c=>{if(!c.on)return;ctx.fillStyle="#FFB020";ctx.shadowColor="#FFB020";ctx.shadowBlur=14;ctx.beginPath();ctx.arc(c.x,c.y,7+Math.sin(tm*5)*1.5,0,7);ctx.fill();ctx.shadowBlur=0});
+  // darkness with flashlight
+  dx.setTransform(1,0,0,1,0,0);dx.globalCompositeOperation="source-over";dx.clearRect(0,0,480,300);dx.fillStyle="rgba(0,0,0,.93)";dx.fillRect(0,0,480,300);dx.globalCompositeOperation="destination-out";
+  const px=g.px/2,py=g.py/2;let gr=dx.createRadialGradient(px,py,0,px,py,55);gr.addColorStop(0,"rgba(0,0,0,1)");gr.addColorStop(1,"rgba(0,0,0,0)");dx.fillStyle=gr;dx.beginPath();dx.arc(px,py,55,0,7);dx.fill();
+  gr=dx.createRadialGradient(px,py,0,px,py,160);gr.addColorStop(0,"rgba(0,0,0,.95)");gr.addColorStop(1,"rgba(0,0,0,0)");dx.fillStyle=gr;dx.beginPath();dx.moveTo(px,py);dx.arc(px,py,160,g.ang-.5,g.ang+.5);dx.closePath();dx.fill();
+  ctx.drawImage(dk,0,0,WW,WH);
+  // player
+  ctx.fillStyle="#FFB020";ctx.shadowColor="#FFB020";ctx.shadowBlur=18;ctx.beginPath();ctx.arc(g.px,g.py,11,0,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(g.px+Math.cos(g.ang)*5,g.py+Math.sin(g.ang)*5,3.5,0,7);ctx.fill();
+  // ghost (eyes always visible, body fades in when close)
+  const d=Math.hypot(g.gx-g.px,g.gy-g.py),a=g.wake>0?0:.12+.88*Math.max(0,Math.min(1,1-d/230)),ga=Math.atan2(g.py-g.gy,g.px-g.gx);
+  ctx.save();ctx.translate(g.gx,g.gy);ctx.rotate(ga);ctx.globalAlpha=a;ctx.fillStyle="rgba(225,228,235,.85)";ctx.shadowColor="#fff";ctx.shadowBlur=16;
+  ctx.beginPath();ctx.moveTo(20,0);ctx.arc(0,0,20,-1.3,1.3);ctx.lineTo(-18,16);for(let k=0;k<5;k++)ctx.lineTo(-30-k*9,(k%2?14:-14)+Math.sin(tm*6+k)*5);ctx.lineTo(-18,-16);ctx.closePath();ctx.fill();ctx.restore();
+  if(g.wake<=0){ctx.fillStyle="#fff";ctx.shadowColor="#fff";ctx.shadowBlur=12;[-1,1].forEach(s=>{ctx.beginPath();ctx.arc(g.gx+Math.cos(ga)*10-Math.sin(ga)*s*7,g.gy+Math.sin(ga)*10+Math.cos(ga)*s*7,3,0,7);ctx.fill()});ctx.shadowBlur=0}
+  const dg=g.wake>0?0:Math.max(0,Math.min(1,1-d/260));$("danger").style.width=dg*100+"%";$("vig").style.boxShadow=`inset 0 0 160px 40px rgba(${Math.round(dg*130)},0,0,${.9})`;
+  $("timer").textContent=String(Math.max(0,Math.ceil(g.t))).padStart(2,"0");$("timer").style.color=g.t<10?"#c4161c":"#fff";
+  if(g.wake>0){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="rgba(255,255,255,.7)";ctx.font="300 22px Outfit,sans-serif";ctx.textAlign="center";ctx.fillText("SOMETHING IS WAKING UP...",cv.width/2,cv.height-30)}}}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);draw();requestAnimationFrame(loop)}
+hudUpdate();menu();requestAnimationFrame(loop);
+window.__nx={get g(){return g},skip(){if(g)g.t=.05},get phase(){return phase}};
+</script>
+<script type="module" src="nexora-guard.js"></script>
+</body>
+</html>

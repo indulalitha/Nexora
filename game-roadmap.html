@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXORA | Game Zone: Python Game Development Roadmap</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add("nx-auth-pending")</script>
+<style>
+:root{--gold:#FFB020;--gold2:#FFD27A;--bg:#050507;--card:#0d0d11;--line:rgba(255,255,255,.12);--dim:#9a9fab}
+*{margin:0;padding:0;box-sizing:border-box}
+html.nx-auth-pending body{visibility:hidden}
+body{font-family:'Outfit',system-ui,sans-serif;background:var(--bg);color:#fff;min-height:100vh;
+ background-image:radial-gradient(700px 420px at 12% 0%,rgba(255,176,32,.14),transparent 70%),radial-gradient(600px 400px at 100% 100%,rgba(255,255,255,.06),transparent 70%)}
+main{max-width:980px;margin:0 auto;padding:30px 20px 100px}
+.back{display:inline-block;color:#d8dbe2;text-decoration:none;font-weight:600;font-size:14px;padding:8px 14px;border:1px solid var(--line);border-radius:10px}
+.back:hover{border-color:var(--gold);color:#fff}
+.hero{margin:30px 0 26px}
+.tag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:3px;color:var(--gold);border:1px solid rgba(255,176,32,.5);padding:6px 12px;border-radius:99px}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.05;margin:16px 0 12px;background:linear-gradient(90deg,#fff,#c9cdd6 55%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--dim);font-size:17px;line-height:1.7;max-width:720px}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin:24px 0}
+.stat{flex:1;min-width:150px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.stat b{display:block;font-size:28px;color:var(--gold)}.stat span{font-size:12px;letter-spacing:2px;color:var(--dim)}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0 34px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#fff);transition:width .5s}
+.phase{margin:38px 0 14px;display:flex;align-items:center;gap:14px}
+.phase h2{font-size:13px;letter-spacing:4px;color:var(--gold)}.phase:after{content:"";flex:1;height:1px;background:var(--line)}
+.lv{border:1px solid var(--line);border-radius:18px;background:var(--card);margin-bottom:12px;overflow:hidden;transition:border-color .2s}
+.lv:hover,.lv.open{border-color:rgba(255,176,32,.55)}
+.lv.done{border-color:rgba(255,255,255,.35)}
+.top{display:flex;gap:16px;align-items:center;padding:18px 20px;cursor:pointer}
+.num{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-weight:800;color:#000;background:linear-gradient(135deg,var(--gold2),var(--gold));flex:none}
+.lv.done .num{background:#fff}
+.ttl{flex:1}.ttl h3{font-size:19px}.ttl small{color:var(--dim);font-size:13px}
+.xp{font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
+.body{display:none;padding:0 20px 20px 84px}.lv.open .body{display:block}
+.body h4{font-size:12px;letter-spacing:3px;color:var(--gold);margin:14px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);color:#e4e6eb}
+.proj{padding:14px 16px;border-left:3px solid var(--gold);background:rgba(255,176,32,.07);border-radius:0 12px 12px 0;color:#eceef2;line-height:1.6;font-size:15px}
+.mark{margin-top:16px;display:inline-flex;gap:10px;align-items:center;padding:10px 18px;border-radius:12px;border:1px solid var(--gold);background:transparent;color:#fff;font:700 14px 'Outfit',sans-serif;cursor:pointer}
+.mark:hover{background:var(--gold);color:#000}.lv.done .mark{background:#fff;color:#000;border-color:#fff}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.more div{padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.more b{color:var(--gold2)}.more p{color:var(--dim);font-size:14px;line-height:1.6;margin-top:6px}
+@media(max-width:640px){.body{padding-left:20px}.xp{display:none}}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="index.html">&larr; NEXORA</a>
+<section class="hero">
+ <span class="tag">GAME ZONE</span>
+ <h1>Learn Python by building games.</h1>
+ <p>A complete 10-level path from your first <code>print()</code> to a published game. Every level ends with a playable project, so learning never gets boring. Tick off levels as you finish them to earn XP.</p>
+</section>
+<div class="stats">
+ <div class="stat"><b>10</b><span>LEVELS</span></div>
+ <div class="stat"><b>~16</b><span>WEEKS</span></div>
+ <div class="stat"><b id="xpNow">0</b><span>XP EARNED</span></div>
+ <div class="stat"><b id="doneNow">0/10</b><span>COMPLETED</span></div>
+</div>
+<div class="bar"><i id="barFill"></i></div>
+<div id="roadmap"></div>
+<div class="phase"><h2>AFTER THE ROADMAP</h2></div>
+<div class="more">
+ <div><b>Python 3D with Ursina</b><p>Move from 2D to 3D games with the same Python skills.</p></div>
+ <div><b>Godot (GDScript)</b><p>A free engine whose language looks a lot like Python.</p></div>
+ <div><b>Unity (C#)</b><p>The industry standard for mobile and PC games.</p></div>
+ <div><b>AI that plays games</b><p>Train agents with Gymnasium and reinforcement learning, then connect it to the NEXORA AI / ML course.</p></div>
+ <div><b>Multiplayer</b><p>Use sockets to build real-time games with friends.</p></div>
+ <div><b>Game jams</b><p>Join a jam on itch.io to build under a deadline and grow your portfolio.</p></div>
+</div>
+</main>
+<script>
+const KEY="nexoraGameRoadmapDone";
+const PH={1:"PHASE 1  •  FOUNDATIONS",3:"PHASE 2  •  PYGAME CORE",6:"PHASE 3  •  BUILD REAL GAMES",9:"PHASE 4  •  ADVANCED AND SHIP IT"};
+const L=[
+["Python Foundations for Games","2 weeks",150,["Variables and data types","Loops and conditions","Functions","Lists and dictionaries","random module"],["Python 3","VS Code"],"Number guessing game and Rock Paper Scissors in the terminal, with a score counter."],
+["Text Games and Game Logic","1.5 weeks",200,["State variables","Dictionaries for inventory","Modules","Saving with JSON","Game loops in text"],["json","random"],"Text adventure 'Escape the Lab' with rooms, an inventory and a save game."],
+["Pygame Basics: The Game Loop","1 week",200,["Install pygame","Window and game loop","Events and FPS clock","Colors and shapes","Drawing text"],["pygame"],"A bouncing ball that spawns new balls when you click."],
+["Movement, Input and Sprites","1.5 weeks",250,["Keyboard and mouse input","Delta time","Images and sprites","Rects","Camera scrolling"],["pygame","Aseprite or free sprite packs"],"A top-down character that walks around a map while the camera follows."],
+["Collisions and Physics","1.5 weeks",250,["Rect and circle collision","Gravity and jumping","Platforms","Vector2 maths","Velocity and acceleration"],["pygame.math"],"Pong first, then a one-level platformer with jumping and moving platforms."],
+["Object Oriented Games","1.5 weeks",300,["Player, Enemy and Bullet classes","Inheritance","Sprite and Group","State machines: menu, play, game over"],["pygame.sprite"],"Space Shooter with enemies, bullets, lives and a game over screen."],
+["Sound, Animation and UI","1 week",250,["Sound effects and music","Sprite animation","Particles and explosions","HUD and score","Pause and menus"],["pygame.mixer","Free audio from itch.io"],"Polish your Space Shooter with sound, explosions, a main menu and a saved high score."],
+["Classic Games Mastery","2 weeks",350,["Grid logic","Tile maps","Level data files","Difficulty curves"],["Snake","Flappy Bird","Breakout","Tetris"],"Build three classics and pick one to polish until it feels professional."],
+["Game AI and Procedural Worlds","2 weeks",400,["Chase and patrol AI","Finite state machines","BFS and A* pathfinding","Random level generation","Intro to reinforcement learning"],["Gymnasium","NumPy"],"Dungeon crawler with random rooms and enemies that find you using A*."],
+["Publish and Portfolio","1.5 weeks",500,["Project structure","Packaging with PyInstaller","Web build with pygbag","README with a GIF","itch.io page"],["GitHub","itch.io"],"Capstone: your own original game, published online, with a short demo video."]
+];
+const done=new Set(JSON.parse(localStorage.getItem(KEY)||"[]"));
+const root=document.getElementById("roadmap");
+function render(){
+ let h="";
+ L.forEach((l,i)=>{const n=i+1;
+  if(PH[n])h+=`<div class="phase"><h2>${PH[n]}</h2></div>`;
+  h+=`<article class="lv ${done.has(n)?"done":""}" data-n="${n}">
+   <div class="top"><div class="num">${done.has(n)?"&#10003;":String(n).padStart(2,"0")}</div>
+    <div class="ttl"><h3>${l[0]}</h3><small>${l[1]}</small></div><div class="xp">+${l[2]} XP</div></div>
+   <div class="body"><h4>YOU WILL LEARN</h4><div class="chips">${l[3].map(x=>`<span>${x}</span>`).join("")}</div>
+    <h4>TOOLS</h4><div class="chips">${l[4].map(x=>`<span>${x}</span>`).join("")}</div>
+    <h4>MINI PROJECT</h4><div class="proj">${l[5]}</div>
+    <button class="mark" data-n="${n}">${done.has(n)?"Completed. Tap to undo":"Mark level complete"}</button></div></article>`});
+ root.innerHTML=h;
+ const xp=[...done].reduce((s,n)=>s+L[n-1][2],0);
+ document.getElementById("xpNow").textContent=xp.toLocaleString();
+ document.getElementById("doneNow").textContent=done.size+"/10";
+ document.getElementById("barFill").style.width=done.size*10+"%";
+}
+root.addEventListener("click",e=>{
+ const m=e.target.closest(".mark");
+ if(m){const n=+m.dataset.n;done.has(n)?done.delete(n):done.add(n);
+  try{localStorage.setItem(KEY,JSON.stringify([...done]))}catch(_){}
+  const open=document.querySelector(".lv.open")?.dataset.n;render();
+  if(open)document.querySelector(`.lv[data-n="${open}"]`)?.classList.add("open");return}
+ const t=e.target.closest(".top");if(t)t.parentElement.classList.toggle("open");
+});
+render();document.querySelector('.lv')?.classList.add("open");
+</script>
+<script type="module" src="nexora-guard.js"></script>
+</body>
+</html>
